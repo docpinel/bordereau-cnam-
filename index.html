@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bordereau CNAM - Tiers Payant</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --primary: #1a3a5c;
+    --accent: #0e6eb8;
+    --light-blue: #e8f2fb;
+    --success: #1a7a4a;
+    --danger: #c0392b;
+    --warning: #e67e22;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --border: #ccd9e8;
+    --text: #1a2a3a;
+    --muted: #5a7a9a;
+    --row-even: #f7fafd;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--primary) 0%, #0d2a45 100%);
+    color: white;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+  }
+
+  header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.5px; }
+  header .subtitle { font-size: 0.78rem; opacity: 0.75; margin-top: 2px; }
+  header .badge { background: var(--accent); padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+
+  nav {
+    background: var(--primary);
+    display: flex;
+    gap: 2px;
+    padding: 0 28px;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    padding: 11px 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -3px;
+    transition: all 0.2s;
+  }
+
+  nav button.active, nav button:hover {
+    color: white;
+    border-bottom-color: #4db8ff;
+  }
+
+  nav button.active { background: rgba(255,255,255,0.08); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--light-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  input, select {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(14,110,184,0.12);
+  }
+
+  input.mono { font-family: 'IBM Plex Mono', monospace; font-size: 0.92rem; }
+
+  .matricule-wrap { display: flex; gap: 8px; align-items: flex-end; }
+  .matricule-wrap input:first-child { flex: 1; }
+  .matricule-wrap input:last-child { width: 70px; }
+  .key-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+
+  .btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #0a5a9a; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(14,110,184,0.3); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #155c38; transform: translateY(-1px); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #a93226; }
+  .btn-outline { background: white; color: var(--accent); border: 1.5px solid var(--accent); }
+  .btn-outline:hover { background: var(--light-blue); }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-warning:hover { background: #ca6f1e; }
+  .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* Patients table */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  th {
+    background: var(--primary);
+    color: white;
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tr:nth-child(even) td { background: var(--row-even); }
+  tr:hover td { background: var(--light-blue); }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tag-cnss { background: #dbeafe; color: #1e40af; }
+  .tag-cnrps { background: #fce7f3; color: #9d174d; }
+
+  /* Bordereau */
+  .bordereau-header {
+    background: linear-gradient(135deg, var(--primary), #0d2a45);
+    color: white;
+    padding: 18px 24px;
+    border-radius: 10px 10px 0 0;
+    margin: -24px -24px 20px -24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .bordereau-meta { display: flex; gap: 24px; font-size: 0.82rem; flex-wrap: wrap; }
+  .bordereau-meta span { opacity: 0.85; }
+  .bordereau-meta strong { color: #7fd4ff; }
+
+  .bordereau-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: var(--light-blue);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .stat-box .val { font-size: 1.5rem; font-weight: 700; color: var(--primary); font-family: 'IBM Plex Mono', monospace; }
+  .stat-box .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+
+  .verification-box {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .verification-box.ok { border-color: #86efac; background: #f0fdf4; }
+  .verification-box.warn { border-color: #fcd34d; background: #fffbeb; }
+
+  .verif-title { font-size: 0.8rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+  .verif-ok { color: var(--success); }
+  .verif-warn { color: var(--warning); }
+  .verif-list { font-size: 0.82rem; color: var(--muted); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+    width: 90%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  .modal-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--light-blue);
+  }
+
+  .alert {
+    padding: 12px 16px;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .alert-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+  .alert-danger { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+  .alert-info { background: var(--light-blue); border: 1px solid #93c5fd; color: #1e40af; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+  }
+
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+  /* Date input period */
+  .period-wrap { display: flex; align-items: center; gap: 10px; }
+  .period-wrap span { color: var(--muted); font-size: 0.85rem; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .checkbox-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+  .checkbox-row label { font-size: 0.85rem; color: var(--text); text-transform: none; cursor: pointer; letter-spacing: 0; }
+
+  #consultationsList .consult-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+  }
+
+  #consultationsList .consult-item:hover { background: var(--light-blue); }
+
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .search-bar input { flex: 1; }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .section-header h2 { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 30px;
+  }
+
+  /* Archives */
+  .archive-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    transition: box-shadow 0.2s;
+  }
+  .archive-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.1); }
+  .archive-icon { font-size: 2rem; flex-shrink: 0; }
+  .archive-info { flex: 1; }
+  .archive-title { font-weight: 700; color: var(--primary); font-size: 0.97rem; margin-bottom: 4px; }
+  .archive-meta { font-size: 0.8rem; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+  .archive-meta span { display: flex; align-items: center; gap: 4px; }
+  .archive-badge { background: #ede9fe; color: #5b21b6; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+  .archive-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .bordereau-stats { grid-template-columns: 1fr 1fr; }
+    nav button { padding: 10px 12px; font-size: 0.78rem; }
+    .archive-card { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚕ Bordereau CNAM — Tiers Payant</h1>
+    <div class="subtitle">Gestion des consultations et décompte électronique</div>
+  </div>
+  <div class="badge" id="docName">—</div>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('params', this)">⚙ Paramètres</button>
+  <button onclick="showSection('patients', this)">👥 Patients</button>
+  <button onclick="showSection('bordereau', this)">📋 Bordereau</button>
+  <button onclick="showSection('archives', this)">🗄 Archives</button>
+  <button onclick="showSection('about', this)">ℹ À propos</button>
+</nav>
+
+<div class="container">
+
+  <!-- SECTION PARAMETRES -->
+  <div id="sec-params" class="section active">
+    <div class="section-header"><h2>⚙ Paramètres du médecin</h2></div>
+
+    <div class="card">
+      <div class="card-title">Informations médicales</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom / Prénom</label>
+          <input type="text" id="p-nom" placeholder="NOM PRÉNOM">
+        </div>
+        <div class="form-group">
+          <label>Spécialité</label>
+          <select id="p-specialite">
+            <option value="GÉNÉRALISTE">GÉNÉRALISTE</option>
+            <option value="PÉDIATRE">PÉDIATRE</option>
+            <option value="CARDIOLOGUE">CARDIOLOGUE</option>
+            <option value="DERMATOLOGUE">DERMATOLOGUE</option>
+            <option value="GYNÉCOLOGUE">GYNÉCOLOGUE</option>
+            <option value="CHIRURGIEN">CHIRURGIEN</option>
+            <option value="OPHTALMOLOGUE">OPHTALMOLOGUE</option>
+            <option value="ORL">ORL</option>
+            <option value="NEUROLOGUE">NEUROLOGUE</option>
+            <option value="PSYCHIATRE">PSYCHIATRE</option>
+            <option value="RHUMATOLOGUE">RHUMATOLOGUE</option>
+            <option value="UROLOGUE">UROLOGUE</option>
+            <option value="PNEUMOLOGUE">PNEUMOLOGUE</option>
+            <option value="ENDOCRINOLOGUE">ENDOCRINOLOGUE</option>
+            <option value="GASTROENTÉROLOGUE">GASTROENTÉROLOGUE</option>
+            <option value="HÉMATOLOGUE">HÉMATOLOGUE</option>
+            <option value="NÉPHROLOGUE">NÉPHROLOGUE</option>
+            <option value="ONCOLOGUE">ONCOLOGUE</option>
+            <option value="STOMATOLOGISTE">STOMATOLOGISTE</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <input type="text" id="p-adresse" placeholder="Ex: Rue de la République, Tunis">
+        </div>
+        <div class="form-group">
+          <label>Téléphone / GSM</label>
+          <input type="text" id="p-tel" placeholder="Ex: 70123456">
+        </div>
+        <div class="form-group">
+          <label>Code CNAM (12 chiffres)</label>
+          <input type="text" id="p-code" class="mono" placeholder="010000000000" maxlength="12">
+          <small style="color:var(--muted);font-size:0.78rem;margin-top:5px;display:block;line-height:1.5">
+            Votre code figure sur votre convention CNAM sous la forme <strong>1/XXXX/X</strong>.<br>
+            Pour le saisir : préfixe <strong>01</strong> + numéro sur <strong>8&nbsp;chiffres</strong> + clé sur <strong>2&nbsp;chiffres</strong>&nbsp;:<br>
+            <span style="font-family:monospace;font-size:0.82rem">
+              <strong>01</strong> + <strong>00001234</strong> + <strong>05</strong> = <strong>010000123405</strong>
+            </span><br>
+            <em>(préfixe 01 · numéro 8 chiffres · clé 2 chiffres = 12 chiffres au total)</em>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Type d'acte</label>
+          <select id="p-acte">
+            <option value="C">C — Consultation générale</option>
+            <option value="CS">CS — Consultation spécialiste</option>
+            <option value="CNPSY">CNPSY — Neuro/Psychiatrie</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Montant consultation (DT)</label>
+          <input type="number" id="p-montant" value="45.000" step="0.001">
+        </div>
+        <div class="form-group">
+          <label>Taux Ticket Modérateur (%)</label>
+          <input type="number" id="p-taux-tm" value="30" step="1" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>Centre CNAM de référence</label>
+          <input type="text" id="p-centre-cnam" placeholder="(optionnel)">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="saveParams()">💾 Enregistrer les paramètres</button>
+      </div>
+    </div>
+
+    <div id="params-alert"></div>
+  </div>
+
+  <!-- SECTION PATIENTS -->
+  <div id="sec-patients" class="section">
+    <div class="section-header">
+      <h2>👥 Gestion des patients</h2>
+      <button class="btn btn-primary" onclick="openPatientModal()">＋ Nouveau patient</button>
+    </div>
+
+    <!-- Import / Export -->
+    <div class="card">
+      <div class="card-title">📥 Import / Export</div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-success" onclick="document.getElementById('importJsonInput').click()">📥 Importer patients (.json)</button>
+        <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importerJSON(event)">
+        <button class="btn btn-outline" onclick="exporterJSON()">📤 Exporter patients (.json)</button>
+        <span style="font-size:0.78rem; color:var(--muted); margin-left:4px">Utilisez le fichier <code>patients_cnam.json</code> généré par l'outil de conversion Excel</span>
+      </div>
+      <div id="import-alert" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="search-bar">
+        <input type="text" id="searchPatient" placeholder="🔍 Rechercher par nom, prénom ou matricule..." oninput="renderPatients()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Date Naiss.</th>
+              <th>Matricule</th>
+              <th>Clé</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="patientsTable">
+            <tr><td colspan="8"><div class="empty-state"><div class="icon">🏥</div>Aucun patient enregistré</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION BORDEREAU -->
+  <div id="sec-bordereau" class="section">
+    <div class="section-header"><h2>📋 Bordereau CNAM</h2></div>
+
+    <!-- Période -->
+    <div class="card">
+      <div class="card-title">Période du bordereau</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Date de la consultation</label>
+          <input type="date" id="b-date" value="">
+        </div>
+        <div class="form-group">
+          <label>Mois / Décompte</label>
+          <input type="text" id="b-mois" placeholder="Ex: Avril 2026" readonly>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ajouter consultation -->
+    <div class="card">
+      <div class="card-title">Ajouter une consultation au bordereau</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Filtrer la liste de patients</label>
+          <input type="text" id="b-patient-filter" placeholder="🔍 Tapez un nom, prénom ou matricule pour filtrer..." autocomplete="off" oninput="filterPatientSelect()">
+        </div>
+        <div class="form-group full">
+          <label>Sélectionner le patient <span id="b-select-count" style="font-weight:400;color:var(--muted)"></span></label>
+          <select id="b-patient-select" size="7" style="height:auto;min-height:130px;border:1.5px solid var(--accent);border-radius:6px;font-size:0.9rem;padding:4px"></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="addConsultation()">➕ Ajouter au bordereau</button>
+      </div>
+    </div>
+
+    <!-- Liste des consultations du bordereau -->
+    <div class="card">
+      <div class="card-title">Consultations du bordereau courant</div>
+      <div id="consultationsList">
+        <div class="empty-state"><div class="icon">📋</div>Aucune consultation ajoutée</div>
+      </div>
+    </div>
+
+    <!-- Vérification -->
+    <div class="card" id="verificationCard" style="display:none">
+      <div class="card-title">🔍 Vérification du bordereau</div>
+      <div id="verificationResults"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="card">
+      <div class="card-title">Actions</div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="verifierBordereau()">🔍 Vérifier le bordereau</button>
+        <button class="btn btn-primary" onclick="afficherBordereauGlobal()">📊 Bordereau global</button>
+        <button class="btn btn-success" onclick="genererTxt()">💾 Bordereau électronique (.txt)</button>
+        <button class="btn btn-warning" onclick="genererPDF()">🖨 Imprimer (PDF)</button>
+        <button class="btn btn-danger btn-sm" onclick="viderBordereau()">🗑 Vider le bordereau</button>
+        <button class="btn btn-success" onclick="archiverBordereau()" style="background:#6d28d9">📦 Archiver le bordereau</button>
+      </div>
+    </div>
+
+    <!-- Bordereau global (preview) -->
+    <div class="card" id="bordereauGlobalCard" style="display:none">
+      <div class="bordereau-header">
+        <div>
+          <div style="font-weight:700; font-size:1rem">NOTE D'HONORAIRE — TIERS PAYANT</div>
+          <div style="font-size:0.78rem; opacity:0.8; margin-top:4px">Consultations et actes ambulatoires (APCI + PSC)</div>
+        </div>
+        <div style="text-align:right; font-size:0.82rem">
+          <div id="bg-medecin"></div>
+          <div id="bg-code"></div>
+          <div id="bg-periode"></div>
+        </div>
+      </div>
+
+      <div class="bordereau-stats">
+        <div class="stat-box">
+          <div class="val" id="bg-nb-consult">0</div>
+          <div class="lbl">Consultations</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="bg-total">0.000</div>
+          <div class="lbl">Total honoraires (DT)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="bg-pec">0.000</div>
+          <div class="lbl">PEC CNAM (DT)</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Date</th>
+              <th>ID CNAM</th>
+              <th>Prénom</th>
+              <th>Nom</th>
+              <th>Qualité</th>
+              <th>APCI</th>
+              <th>Acte</th>
+              <th>Montant</th>
+              <th>TM</th>
+              <th>PEC CNAM</th>
+            </tr>
+          </thead>
+          <tbody id="bordereauTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION ARCHIVES -->
+  <div id="sec-archives" class="section">
+    <div class="section-header">
+      <h2>🗄 Bordereaux archivés</h2>
+    </div>
+    <div id="archivesContainer">
+      <div class="empty-state"><div class="icon">🗄</div>Aucun bordereau archivé</div>
+    </div>
+  </div>
+
+  <!-- SECTION À PROPOS -->
+  <div id="sec-about" class="section">
+    <div class="card">
+      <div class="card-title">À propos de l'application</div>
+      <div class="alert alert-info">
+        <span>ℹ</span>
+        <div>
+          <strong>Bordereau CNAM — Tiers Payant</strong><br>
+          <strong>Développée par DR MHIRI Kais (mhiri.kais@live.fr)</strong><br>
+          Application web de gestion des bordereaux électroniques CNAM pour les médecins conventionnés en Tunisie.<br><br>
+          Génère le fichier texte électronique (Medecin.txt) et le PDF de la note d'honoraire, compatibles avec les standards CNAM Tunisie.
+          <br><br>
+          Les données sont sauvegardées localement dans votre navigateur (localStorage).
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL PATIENT -->
+<div class="modal-overlay" id="modalPatient">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">➕ Nouveau patient</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nom</label>
+        <input type="text" id="m-nom" placeholder="NOM">
+      </div>
+      <div class="form-group">
+        <label>Prénom</label>
+        <input type="text" id="m-prenom" placeholder="PRÉNOM">
+      </div>
+      <div class="form-group">
+        <label>Date de naissance</label>
+        <input type="date" id="m-dnaiss">
+      </div>
+      <div class="form-group">
+        <label>Statut CNAM</label>
+        <select id="m-statut">
+          <option value="CNSS">CNSS</option>
+          <option value="CNRPS">CNRPS</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Matricule (8 chiffres) + Clé (2 chiffres)</label>
+        <div class="matricule-wrap">
+          <input type="text" id="m-matricule" class="mono" placeholder="00000000" maxlength="8">
+          <input type="text" id="m-cle" class="mono" placeholder="66" maxlength="2" style="width:70px">
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>Qualité (optionnel)</label>
+        <input type="text" id="m-qualite" placeholder="Ex: Assuré, Conjoint, Enfant...">
+      </div>
+    </div>
+    <div id="modal-alert"></div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="savePatient()">💾 Enregistrer</button>
+      <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BORDEREAU GLOBAL -->
+<div class="modal-overlay" id="modalVerif">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-title">🔍 Vérification du bordereau</div>
+    <div id="verifContent"></div>
+    <div class="actions">
+      <button class="btn btn-outline" onclick="document.getElementById('modalVerif').classList.remove('open')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ARCHIVE DETAIL -->
+<div class="modal-overlay" id="modalArchive">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-title" id="archiveModalTitle">📦 Détail du bordereau archivé</div>
+    <div id="archiveModalContent"></div>
+    <div class="actions">
+      <button class="btn btn-success" onclick="regenTxtArchive()" style="background:#059669">💾 Bordereau électronique (.txt)</button>
+      <button class="btn btn-warning" onclick="reimprimerArchive()">🖨 Réimprimer PDF</button>
+      <button class="btn btn-outline" onclick="document.getElementById('modalArchive').classList.remove('open')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Application Bordereau CNAM — Données stockées localement dans le navigateur
+</footer>
+
+<script>
+// ========== STATE ==========
+let params = {};
+let patients = [];
+let consultations = []; // {id, patientId, date}
+let archives = []; // archived bordereaux
+let editingPatientId = null;
+let currentArchiveDetail = null; // for PDF reprint
+let _nextId = 1;
+function nextId() {
+  // Always return a unique id, never lower than max existing
+  const allIds = [
+    ...patients.map(p => p.id),
+    ...consultations.map(c => c.id)
+  ].filter(Number.isFinite);
+  const maxExisting = allIds.length ? Math.max(...allIds) : 0;
+  if (_nextId <= maxExisting) _nextId = maxExisting + 1;
+  return _nextId++;
+}
+
+// ========== INIT ==========
+function init() {
+  params = JSON.parse(localStorage.getItem('cnam_params') || '{}');
+  patients = JSON.parse(localStorage.getItem('cnam_patients') || '[]').map(p => ({ ...p, id: Number(p.id) }));
+  consultations = JSON.parse(localStorage.getItem('cnam_consultations') || '[]');
+  // Recalculate _nextId from stored data
+  const allStoredIds = [...patients.map(p => p.id), ...consultations.map(c => c.id)].filter(Number.isFinite);
+  if (allStoredIds.length) _nextId = Math.max(...allStoredIds) + 1;
+  archives = JSON.parse(localStorage.getItem('cnam_archives') || '[]');
+
+  if (params.nom) {
+    fillParams();
+    document.getElementById('docName').textContent = 'Dr. ' + params.nom;
+  }
+
+  // Set today's date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('b-date').value = today;
+  updateMois();
+
+  renderPatients();
+  filterPatientSelect();
+  renderConsultations();
+}
+
+function fillParams() {
+  document.getElementById('p-nom').value = params.nom || '';
+  document.getElementById('p-specialite').value = params.specialite || 'GÉNÉRALISTE';
+  document.getElementById('p-adresse').value = params.adresse || '';
+  document.getElementById('p-tel').value = params.tel || '';
+  document.getElementById('p-code').value = params.code || '';
+  document.getElementById('p-acte').value = params.acte || 'CS';
+  document.getElementById('p-montant').value = params.montant || 45;
+  document.getElementById('p-taux-tm').value = params.tauxTM || 30;
+  document.getElementById('p-centre-cnam').value = params.centreCnam || '';
+}
+
+// ========== NAVIGATION ==========
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'bordereau') {
+    filterPatientSelect();
+    renderConsultations();
+  }
+  if (name === 'archives') { renderArchives(); }
+}
+
+// ========== PARAMS ==========
+function saveParams() {
+  params = {
+    nom: document.getElementById('p-nom').value.trim().toUpperCase(),
+    specialite: document.getElementById('p-specialite').value,
+    adresse: document.getElementById('p-adresse').value.trim(),
+    tel: document.getElementById('p-tel').value.trim(),
+    code: document.getElementById('p-code').value.trim(),
+    acte: document.getElementById('p-acte').value,
+    montant: parseFloat(document.getElementById('p-montant').value),
+    tauxTM: parseFloat(document.getElementById('p-taux-tm').value),
+    centreCnam: document.getElementById('p-centre-cnam').value.trim()
+  };
+  localStorage.setItem('cnam_params', JSON.stringify(params));
+  document.getElementById('docName').textContent = params.nom ? 'Dr. ' + params.nom : '—';
+
+  document.getElementById('params-alert').innerHTML = '<div class="alert alert-success">✅ Paramètres enregistrés avec succès.</div>';
+  setTimeout(() => document.getElementById('params-alert').innerHTML = '', 3000);
+}
+
+// ========== PATIENTS ==========
+function openPatientModal(id = null) {
+  editingPatientId = id;
+  const m = document.getElementById('modalPatient');
+  document.getElementById('modal-alert').innerHTML = '';
+
+  if (id !== null) {
+    const p = patients.find(x => Number(x.id) === Number(id));
+    document.getElementById('modalTitle').textContent = '✏ Modifier le patient';
+    document.getElementById('m-nom').value = p.nom;
+    document.getElementById('m-prenom').value = p.prenom;
+    document.getElementById('m-dnaiss').value = p.dnaiss;
+    document.getElementById('m-statut').value = p.statut;
+    document.getElementById('m-matricule').value = p.matricule;
+    document.getElementById('m-cle').value = p.cle;
+    document.getElementById('m-qualite').value = p.qualite || '';
+  } else {
+    document.getElementById('modalTitle').textContent = '➕ Nouveau patient';
+    ['m-nom','m-prenom','m-dnaiss','m-matricule','m-cle','m-qualite'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('m-statut').value = 'CNSS';
+  }
+
+  m.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalPatient').classList.remove('open');
+}
+
+function savePatient() {
+  const nom = document.getElementById('m-nom').value.trim().toUpperCase();
+  const prenom = document.getElementById('m-prenom').value.trim().toUpperCase();
+  const dnaiss = document.getElementById('m-dnaiss').value;
+  const statut = document.getElementById('m-statut').value;
+  const matricule = document.getElementById('m-matricule').value.trim();
+  const cle = document.getElementById('m-cle').value.trim().padStart(2, '0');
+  const qualite = document.getElementById('m-qualite').value.trim();
+
+  if (!nom || !prenom || !dnaiss || !matricule || !cle) {
+    document.getElementById('modal-alert').innerHTML = '<div class="alert alert-danger">⚠ Veuillez remplir tous les champs obligatoires.</div>';
+    return;
+  }
+
+  if (matricule.length !== 8 || !/^\d+$/.test(matricule)) {
+    document.getElementById('modal-alert').innerHTML = '<div class="alert alert-danger">⚠ Le matricule doit contenir exactement 8 chiffres.</div>';
+    return;
+  }
+
+  if (editingPatientId !== null) {
+    const idx = patients.findIndex(x => Number(x.id) === Number(editingPatientId));
+    patients[idx] = { ...patients[idx], nom, prenom, dnaiss, statut, matricule, cle, qualite };
+  } else {
+    patients.push({ id: nextId(), nom, prenom, dnaiss, statut, matricule, cle, qualite });
+  }
+
+  localStorage.setItem('cnam_patients', JSON.stringify(patients));
+  renderPatients();
+  filterPatientSelect();
+  closeModal();
+}
+
+function deletePatient(id) {
+  if (!confirm('Supprimer ce patient ?')) return;
+  patients = patients.filter(x => x.id !== id);
+  const pkey = patients.find(p => p.id === id || Number(p.id) === Number(id));
+  const pkeyStr = pkey ? (pkey.matricule + pkey.cle) : null;
+  if (pkeyStr) consultations = consultations.filter(x => x.pkey !== pkeyStr);
+  localStorage.setItem('cnam_patients', JSON.stringify(patients));
+  localStorage.setItem('cnam_consultations', JSON.stringify(consultations));
+  renderPatients();
+  filterPatientSelect();
+  renderConsultations();
+}
+
+function renderPatients() {
+  const tbody = document.getElementById('patientsTable');
+  const q = document.getElementById('searchPatient').value.toLowerCase();
+  const list = patients.filter(p =>
+    p.nom.toLowerCase().includes(q) || p.prenom.toLowerCase().includes(q) || p.matricule.includes(q)
+  );
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">🏥</div>Aucun patient trouvé</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map((p, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${p.nom}</strong></td>
+      <td>${p.prenom}</td>
+      <td>${formatDate(p.dnaiss)}</td>
+      <td><span style="font-family:monospace">${p.matricule}</span></td>
+      <td><span style="font-family:monospace">${p.cle}</span></td>
+      <td><span class="tag tag-${p.statut.toLowerCase()}">${p.statut}</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openPatientModal(${p.id})">✏</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.id})">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ========== BORDEREAU ==========
+function updateMois() {
+  const d = document.getElementById('b-date').value;
+  if (d) {
+    const dt = new Date(d);
+    const mois = dt.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    document.getElementById('b-mois').value = mois.charAt(0).toUpperCase() + mois.slice(1);
+  }
+}
+
+document.getElementById('b-date').addEventListener('change', updateMois);
+
+function renderPatientSelect() {
+  filterPatientSelect();
+}
+
+function filterPatientSelect() {
+  // Always reload fresh from localStorage
+  patients = JSON.parse(localStorage.getItem('cnam_patients') || '[]').map(p => ({ ...p, id: Number(p.id) }));
+
+  const q = (document.getElementById('b-patient-filter') ? document.getElementById('b-patient-filter').value : '').toLowerCase().trim();
+  const sel = document.getElementById('b-patient-select');
+  if (!sel) return;
+
+  const matches = q
+    ? patients.filter(p =>
+        p.nom.toLowerCase().includes(q) ||
+        p.prenom.toLowerCase().includes(q) ||
+        p.matricule.includes(q)
+      )
+    : patients;
+
+  const count = document.getElementById('b-select-count');
+  if (count) count.textContent = matches.length > 0 ? `(${matches.length} patient${matches.length > 1 ? 's' : ''})` : '';
+
+  if (!matches.length) {
+    sel.innerHTML = q
+      ? '<option value="" disabled>Aucun patient trouvé pour ce filtre</option>'
+      : '<option value="" disabled>Aucun patient enregistré — Allez dans l\'onglet Patients pour en ajouter</option>';
+    return;
+  }
+
+  // Sort by nom then prenom
+  const sorted = [...matches].sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+
+  sel.innerHTML = sorted.map(p =>
+    `<option value="${p.matricule}${p.cle}">${p.nom} ${p.prenom} — ${p.matricule}/${p.cle} (${p.statut})</option>`
+  ).join('');
+}
+
+function addConsultation() {
+  // Always reload fresh from localStorage
+  patients = JSON.parse(localStorage.getItem('cnam_patients') || '[]');
+  consultations = JSON.parse(localStorage.getItem('cnam_consultations') || '[]');
+
+  const sel = document.getElementById('b-patient-select');
+  const pkey = sel ? sel.value : '';
+  const date = document.getElementById('b-date').value;
+
+  if (!pkey) { alert('Veuillez sélectionner un patient dans la liste.'); return; }
+  if (!date) { alert('Veuillez sélectionner une date.'); return; }
+
+  // pkey = matricule+cle, find patient by that
+  const p = patients.find(x => (x.matricule + x.cle) === pkey);
+  if (!p) { alert('Patient introuvable. Veuillez réessayer.'); return; }
+
+  // Check duplicate
+  const dup = consultations.find(c => c.pkey === pkey && c.date === date);
+  if (dup) { alert('Ce patient a déjà une consultation à cette date dans le bordereau.'); return; }
+
+  consultations.push({ id: Date.now() + Math.random(), pkey, date });
+  localStorage.setItem('cnam_consultations', JSON.stringify(consultations));
+  // Reset filter and deselect
+  const filterEl = document.getElementById('b-patient-filter');
+  if (filterEl) filterEl.value = '';
+  filterPatientSelect();
+  renderConsultations();
+}
+
+function removeConsultation(id) {
+  consultations = consultations.filter(c => c.id !== id);
+  localStorage.setItem('cnam_consultations', JSON.stringify(consultations));
+  renderConsultations();
+}
+
+function renderConsultations() {
+  const div = document.getElementById('consultationsList');
+  if (!consultations.length) {
+    div.innerHTML = '<div class="empty-state"><div class="icon">📋</div>Aucune consultation ajoutée</div>';
+    return;
+  }
+
+  div.innerHTML = getSortedConsultations().map(c => {
+    const p = patients.find(x => (x.matricule + x.cle) === c.pkey);
+    if (!p) return `<div class="consult-item" style="background:#fef2f2;border-color:#fca5a5">
+      <span style="color:var(--muted);font-size:0.78rem;min-width:90px">${formatDate(c.date)}</span>
+      <strong style="flex:1;color:#991b1b">⚠ Consultation orpheline (${c.pkey || '?'}) — supprimez-la</strong>
+      <button class="btn btn-danger btn-sm" onclick="removeConsultation(${c.id})">✕</button>
+    </div>`;
+    return `<div class="consult-item">
+      <span style="color:var(--muted);font-size:0.78rem;min-width:90px">${formatDate(c.date)}</span>
+      <strong style="flex:1">${p.nom} ${p.prenom}</strong>
+      <span style="font-family:monospace;color:var(--muted);font-size:0.8rem">${p.matricule}/${p.cle}</span>
+      <span class="tag tag-${p.statut.toLowerCase()}">${p.statut}</span>
+      <button class="btn btn-danger btn-sm" onclick="removeConsultation(${c.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function viderBordereau() {
+  if (!confirm('Vider toutes les consultations du bordereau courant ?')) return;
+  consultations = [];
+  localStorage.setItem('cnam_consultations', JSON.stringify(consultations));
+  renderConsultations();
+  document.getElementById('bordereauGlobalCard').style.display = 'none';
+  document.getElementById('verificationCard').style.display = 'none';
+}
+
+function verifierBordereau() {
+  if (!consultations.length) { alert('Le bordereau est vide.'); return; }
+
+  // Check duplicates carnet
+  const matricules = consultations.map(c => c.pkey || '');
+  const dupMatricules = matricules.filter((v, i, a) => a.indexOf(v) !== i);
+
+  // Check duplicate patients
+  const patKeys = consultations.map(c => c.pkey);
+  const dupPatients = patKeys.filter((v, i, a) => v && a.indexOf(v) !== i);
+
+  // Check duplicate acts (patient + date)
+  const acts = consultations.map(c => (c.pkey || '') + '_' + c.date);
+  const dupActs = acts.filter((v, i, a) => a.indexOf(v) !== i);
+
+  let html = '';
+
+  // Carnets dupliqués
+  html += `<div class="verification-box ${dupMatricules.length === 0 ? 'ok' : 'warn'}">
+    <div class="verif-title ${dupMatricules.length === 0 ? 'verif-ok' : 'verif-warn'}">
+      ${dupMatricules.length === 0 ? '✅' : '⚠'} Carnets utilisés plus d'une fois : ${dupMatricules.length === 0 ? 'aucun' : dupMatricules.join(', ')}
+    </div>
+  </div>`;
+
+  // Bénéficiaires dupliqués
+  const dupPNames = [...new Set(dupPatients.map(id => {
+    const p = patients.find(x => Number(x.id) === Number(id));
+    return p ? p.nom + ' ' + p.prenom : '';
+  }))];
+
+  html += `<div class="verification-box ${dupPNames.length === 0 ? 'ok' : 'warn'}">
+    <div class="verif-title ${dupPNames.length === 0 ? 'verif-ok' : 'verif-warn'}">
+      ${dupPNames.length === 0 ? '✅' : '⚠'} Bénéficiaires consultés plus d'une fois : ${dupPNames.length === 0 ? 'aucun' : dupPNames.join(', ')}
+    </div>
+  </div>`;
+
+  // Actes dupliqués
+  html += `<div class="verification-box ${dupActs.length === 0 ? 'ok' : 'warn'}">
+    <div class="verif-title ${dupActs.length === 0 ? 'verif-ok' : 'verif-warn'}">
+      ${dupActs.length === 0 ? '✅' : '⚠'} Actes exécutés plus d'une fois : ${dupActs.length === 0 ? 'aucun' : 'détectés'}
+    </div>
+  </div>`;
+
+  // Limit 200
+  html += `<div class="verification-box ${consultations.length <= 200 ? 'ok' : 'warn'}">
+    <div class="verif-title ${consultations.length <= 200 ? 'verif-ok' : 'verif-warn'}">
+      ${consultations.length <= 200 ? '✅' : '⚠'} Nombre de consultations : ${consultations.length}/200
+    </div>
+  </div>`;
+
+  document.getElementById('verificationResults').innerHTML = html;
+  document.getElementById('verificationCard').style.display = 'block';
+}
+
+function getSortedConsultations() {
+  return [...consultations].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function getConsultData() {
+  const montant = params.montant || 45;
+  const tauxTM = (params.tauxTM || 30) / 100;
+  const tm = parseFloat((montant * tauxTM).toFixed(3));
+  const pec = parseFloat((montant - tm).toFixed(3));
+  const acte = params.acte || 'C';
+
+  return getSortedConsultations().map((c, i) => {
+    const p = patients.find(x => (x.matricule + x.cle) === c.pkey);
+    return { num: i+1, date: c.date, patient: p, montant, tm, pec, acte };
+  });
+}
+
+function afficherBordereauGlobal() {
+  if (!consultations.length) { alert('Le bordereau est vide.'); return; }
+
+  const data = getConsultData();
+  const totalMontant = data.reduce((s, d) => s + d.montant, 0);
+  const totalPEC = data.reduce((s, d) => s + d.pec, 0);
+
+  document.getElementById('bg-medecin').innerHTML = `<strong>Dr. ${params.nom || '—'}</strong>`;
+  document.getElementById('bg-code').textContent = `Code CNAM : ${params.code || '—'}`;
+  document.getElementById('bg-periode').textContent = document.getElementById('b-mois').value;
+
+  document.getElementById('bg-nb-consult').textContent = data.length;
+  document.getElementById('bg-total').textContent = totalMontant.toFixed(3);
+  document.getElementById('bg-pec').textContent = totalPEC.toFixed(3);
+
+  const tbody = document.getElementById('bordereauTable');
+  tbody.innerHTML = data.map(d => `
+    <tr>
+      <td>${d.num}</td>
+      <td>${formatDate(d.date)}</td>
+      <td style="font-family:monospace">${d.patient ? d.patient.matricule + d.patient.cle : '—'}</td>
+      <td>${d.patient ? d.patient.prenom : '—'}</td>
+      <td><strong>${d.patient ? d.patient.nom : '—'}</strong></td>
+      <td>${d.patient ? (d.patient.qualite || '') : ''}</td>
+      <td></td>
+      <td>${d.acte}</td>
+      <td>${d.montant.toFixed(3)}</td>
+      <td>${d.tm.toFixed(3)}</td>
+      <td>${d.pec.toFixed(3)}</td>
+    </tr>
+  `).join('');
+
+  tbody.innerHTML += `
+    <tr style="background:#1a3a5c;color:white;font-weight:700">
+      <td colspan="8" style="text-align:right">TOTAL :</td>
+      <td>${totalMontant.toFixed(3)}</td>
+      <td>${data.reduce((s,d) => s+d.tm,0).toFixed(3)}</td>
+      <td>${totalPEC.toFixed(3)}</td>
+    </tr>`;
+
+  document.getElementById('bordereauGlobalCard').style.display = 'block';
+  document.getElementById('bordereauGlobalCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ========== TXT GENERATION ==========
+function genererTxt() {
+  if (!consultations.length) { alert('Le bordereau est vide.'); return; }
+  if (!params.code) { alert('Veuillez renseigner le code CNAM dans les paramètres.'); return; }
+
+  // ── Paramètres de base ──────────────────────────────────────────────────────
+  const codeMedecin = params.code.padStart(12, '0');          // 12 chars
+  const montant     = params.montant || 45;
+  const tauxTM      = (params.tauxTM || 30) / 100;
+  const tm          = montant * tauxTM;
+  const pec         = montant - tm;
+
+  // Date du jour au format YYYYMMDD
+  const today = new Date();
+  const dateToday = today.getFullYear().toString()
+    + String(today.getMonth() + 1).padStart(2, '0')
+    + String(today.getDate()).padStart(2, '0');
+
+  // Dates de début et de fin du bordereau (min/max des dates de consultation)
+  const sorted = getSortedConsultations();
+  const dates  = sorted.map(c => c.date.replace(/-/g, '')).sort();
+  const dateDebut = dates[0];
+  const dateFin   = dates[dates.length - 1];
+
+  // ── Encodage des montants ───────────────────────────────────────────────────
+  //
+  // FORMAT VALIDÉ par reverse-engineering du fichier de référence :
+  //
+  // Ligne patient – section montants (44 chars) :
+  //   f1 = str(round(montant × 10000)).zfill(11)   → '00000450000' pour 45 DT
+  //   f2 = idem f1
+  //   f3 = str(round(tm      × 10000)).zfill(11)   → '00000135000' pour 13,5 DT
+  //   f4 = str(round(pec     × 10000)).zfill(11)   → '00000315000' pour 31,5 DT
+  //   section = f1 + f2[1:] + f3[1:] + f4[1:] + '000'
+  //   (les champs se chevauchent d'1 caractère → 11 + 10 + 10 + 10 + 3 = 44)
+  //
+  // Ligne d'en-tête – totaux :
+  //   TM_total  = str(round(totalTM  × 1000)).zfill(11)  → 11 chars
+  //   PEC_total = str(round(totalPEC × 1000)).zfill(10)  → 10 chars
+
+  const fmtAmt = (v) => Math.round(v * 10000).toString().padStart(11, '0');
+
+  // Section montants d'une ligne patient (44 chars)
+  const buildAmounts = (hon, tauxTm, tauxPec) => {
+    const tmV  = hon * tauxTm;
+    const pecV = hon * tauxPec;
+    const f1 = fmtAmt(hon);
+    const f2 = fmtAmt(hon);
+    const f3 = fmtAmt(tmV);
+    const f4 = fmtAmt(pecV);
+    return f1 + f2.slice(1) + f3.slice(1) + f4.slice(1) + '000';
+  };
+
+  // ── LIGNE D'EN-TÊTE (92 chars) ──────────────────────────────────────────────
+  //
+  // [0]       '1'                        préfixe type
+  // [1:13]    codeMedecin (12)
+  // [13:21]   dateToday   (8)            date de génération
+  // [21:29]   dateDebut   (8)            1ère consultation
+  // [29:37]   dateFin     (8)            dernière consultation
+  // [37:45]   dateToday   (8)            date de génération (répétée)
+  // [45:57]   codeMedecin (12)           répété
+  // [57:62]   nbActes     (5)            nombre de consultations, zfill(5)
+  // [62:67]   '00009'     (5)            fixe
+  // [67:71]   '0000'      (4)            fixe
+  // [71:82]   TM_total    (11)           totalTM × 1000, zfill(11)
+  // [82:92]   PEC_total   (10)           totalPEC × 1000, zfill(10)
+
+  const nbConsult   = sorted.length;
+  const totalTM     = nbConsult * tm;
+  const totalPEC    = nbConsult * pec;
+
+  const tmTotal11   = Math.round(totalTM  * 1000).toString().padStart(11, '0');
+  const pecTotal10  = Math.round(totalPEC * 1000).toString().padStart(10, '0');
+
+  const ligne1 = '1'
+    + codeMedecin
+    + dateToday
+    + dateDebut
+    + dateFin
+    + dateToday
+    + codeMedecin
+    + nbConsult.toString().padStart(5, '0')
+    + '00009'
+    + '0000'
+    + tmTotal11
+    + pecTotal10;
+
+  // ── LIGNES PATIENT (152 chars chacune) ─────────────────────────────────────
+  //
+  // [0]       '2'                        préfixe type
+  // [1:6]     seq         (5)            numéro d'ordre, zfill(5)
+  // [6]       statutDigit (1)            '1'=CNSS  '2'=CNRPS
+  // [7:17]    identifiant (10)           matricule(8) + cle(2)
+  // [17:20]   '000'       (3)            fixe
+  // [20:80]   nomPrenom   (60)           NOM PRENOM, complété d'espaces
+  // [80:88]   dnaiss      (8)            AAAAMMJJ
+  // [88:100]  codeMedecin (12)
+  // [100:108] dateConsult (8)            AAAAMMJJ
+  // [108:152] amounts     (44)           voir buildAmounts()
+
+  const amountsStr = buildAmounts(montant, tauxTM, 1 - tauxTM);
+
+  const lignesPatients = sorted.map((c, i) => {
+    const p = patients.find(x => (x.matricule + x.cle) === c.pkey);
+    if (!p) return '';
+
+    const seq          = (i + 1).toString().padStart(5, '0');
+    const statutDigit  = p.statut === 'CNRPS' ? '2' : '1';
+    const identifiant  = p.matricule.padStart(8, '0') + p.cle.padStart(2, '0');
+    const nomPrenom    = (p.nom + ' ' + p.prenom).padEnd(60, ' ').slice(0, 60);
+    const dnaissStr    = p.dnaiss.replace(/-/g, '');
+    const dateConsult  = c.date.replace(/-/g, '');
+
+    return '2'
+      + seq
+      + statutDigit
+      + identifiant
+      + '000'
+      + nomPrenom
+      + dnaissStr
+      + codeMedecin
+      + dateConsult
+      + amountsStr;
+  }).filter(Boolean);
+
+  // ── Génération du fichier ───────────────────────────────────────────────────
+const content = [ligne1, ...lignesPatients].join('\r\n') + '\r\n';
+const fileName = `Medecin_${dateDebut}_${dateFin}.txt`;
+
+try {
+  const filePath = await window.__TAURI__.dialog.save({
+    defaultPath: fileName,
+    filters: [{ name: 'Fichier texte', extensions: ['txt'] }]
+  });
+  if (filePath) {
+    await window.__TAURI__.fs.writeTextFile(filePath, content);
+  }
+} catch (e) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement('a');
+  el.href = url; el.download = fileName; el.click();
+  URL.revokeObjectURL(url);
+}
+
+// ========== PDF GENERATION ==========
+function genererPDF() {
+  if (!consultations.length) { alert('Le bordereau est vide.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  const data = getConsultData();
+  const totalMontant = data.reduce((s, d) => s + d.montant, 0);
+  const totalTM = data.reduce((s, d) => s + d.tm, 0);
+  const totalPEC = data.reduce((s, d) => s + d.pec, 0);
+
+  const sortedDates = data.map(d => d.date).sort();
+  const dateDebut = sortedDates[0];
+  const dateFin = sortedDates[sortedDates.length - 1];
+
+  // Page setup
+  const W = 297, H = 210;
+  const marginL = 10, marginR = 10;
+  const contentW = W - marginL - marginR;
+
+  // Header background
+  doc.setFillColor(26, 58, 92);
+  doc.rect(0, 0, W, 22, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('NOTE D\'HONORAIRE DES CONSULTATIONS ET DES ACTES AMBULATOIRES', W/2, 9, { align: 'center' });
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.text('EFFECTUÉES DANS LE CADRE DU TIERS PAYANT [APCI ET PSC]', W/2, 15, { align: 'center' });
+
+  // Médecin info box
+  doc.setTextColor(26, 58, 92);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Médecin conventionné Dr.', marginL, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.text(params.nom || '—', marginL + 42, 30);
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Code CNAM :', marginL, 36);
+  doc.setFont('helvetica', 'normal');
+  doc.text(params.code || '—', marginL + 24, 36);
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Période du :', W - 90, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.text(formatDate(dateDebut) + '  au  ' + formatDate(dateFin), W - 90 + 24, 30);
+
+  // Separator line
+  doc.setDrawColor(26, 58, 92);
+  doc.setLineWidth(0.5);
+  doc.line(marginL, 40, W - marginR, 40);
+
+  // Table header
+  const cols = [
+    { label: 'N°', w: 8, x: marginL },
+    { label: 'Date des soins', w: 22, x: 0 },
+    { label: 'Identifiant assuré', w: 28, x: 0 },
+    { label: 'Prénom', w: 30, x: 0 },
+    { label: 'Nom', w: 35, x: 0 },
+    { label: 'Qualité', w: 18, x: 0 },
+    { label: 'APCI', w: 12, x: 0 },
+    { label: 'Code Acte', w: 16, x: 0 },
+    { label: 'Montant', w: 22, x: 0 },
+    { label: 'Ticket Mod.', w: 22, x: 0 },
+    { label: 'PEC CNAM', w: 22, x: 0 },
+  ];
+
+  // Calculate x positions
+  let cx = marginL;
+  cols.forEach((col, i) => {
+    col.x = cx;
+    cx += col.w;
+  });
+
+  const rowH = 7;
+  let y = 43;
+
+  // Table header background
+  doc.setFillColor(26, 58, 92);
+  doc.rect(marginL, y, contentW, rowH, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(7);
+  doc.setFont('helvetica', 'bold');
+  cols.forEach(col => {
+    doc.text(col.label, col.x + 1, y + 4.5);
+  });
+
+  y += rowH;
+
+  // Table rows
+  data.forEach((d, i) => {
+    const isEven = i % 2 === 0;
+    doc.setFillColor(isEven ? 240 : 255, isEven ? 247 : 255, isEven ? 253 : 255);
+    doc.rect(marginL, y, contentW, rowH, 'F');
+
+    doc.setTextColor(26, 58, 92);
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+
+    const row = [
+      d.num.toString(),
+      formatDate(d.date),
+      d.patient ? d.patient.matricule + d.patient.cle : '—',
+      d.patient ? d.patient.prenom : '—',
+      d.patient ? d.patient.nom : '—',
+      d.patient ? (d.patient.qualite || '') : '',
+      '',
+      d.acte,
+      d.montant.toFixed(3),
+      d.tm.toFixed(3),
+      d.pec.toFixed(3),
+    ];
+
+    cols.forEach((col, ci) => {
+      doc.text(row[ci], col.x + 1, y + 4.5);
+    });
+
+    y += rowH;
+  });
+
+  // Total row
+  doc.setFillColor(26, 58, 92);
+  doc.rect(marginL, y, contentW, rowH, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.text('TOTAL', marginL + 1, y + 4.5);
+  doc.text(totalMontant.toFixed(3), cols[8].x + 1, y + 4.5);
+  doc.text(totalTM.toFixed(3), cols[9].x + 1, y + 4.5);
+  doc.text(totalPEC.toFixed(3), cols[10].x + 1, y + 4.5);
+
+  y += rowH + 6;
+
+  // Footer summary
+  doc.setTextColor(26, 58, 92);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+
+  const totalEnLettre = numberToFrench(totalPEC);
+  doc.text(`Arrêtée le présent décompte à la somme de : ${totalEnLettre} dinars`, marginL, y);
+  y += 6;
+
+
+
+  // Border table lines
+  doc.setDrawColor(180, 200, 220);
+  doc.setLineWidth(0.2);
+
+  doc.save(`Bordereau_CNAM_${dateDebut}_${dateFin}.pdf`);
+}
+
+// ========== HELPERS ==========
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}.${parts[1]}.${parts[0]}`;
+}
+
+function numberToFrench(n) {
+  const units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf',
+    'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  const tens = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'];
+
+  if (n === 0) return 'zéro';
+  const intPart = Math.floor(n);
+  const decPart = Math.round((n - intPart) * 1000);
+
+  function convertBelow1000(num) {
+    if (num === 0) return '';
+    if (num < 20) return units[num];
+    if (num < 100) {
+      const t = Math.floor(num / 10);
+      const u = num % 10;
+      if (t === 7) return 'soixante-' + units[10 + u];
+      if (t === 9) return 'quatre-vingt-' + (u > 0 ? units[u] : 's');
+      return tens[t] + (u > 0 ? '-' + units[u] : (t === 8 ? 's' : ''));
+    }
+    const h = Math.floor(num / 100);
+    const r = num % 100;
+    return (h > 1 ? units[h] + ' ' : '') + 'cent' + (r > 0 ? ' ' + convertBelow1000(r) : (h > 1 ? 's' : ''));
+  }
+
+  let result = '';
+  if (intPart >= 1000) {
+    const thousands = Math.floor(intPart / 1000);
+    result += (thousands === 1 ? 'mille' : convertBelow1000(thousands) + ' mille');
+    const rem = intPart % 1000;
+    if (rem > 0) result += ' ' + convertBelow1000(rem);
+  } else {
+    result = convertBelow1000(intPart);
+  }
+
+  return result.charAt(0).toUpperCase() + result.slice(1);
+}
+
+// ========== IMPORT / EXPORT JSON ==========
+function importerJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) throw new Error('Format invalide : tableau attendu.');
+
+      // Validate minimal structure
+      const valid = imported.filter(p => p.nom && p.matricule && p.cle);
+      if (valid.length === 0) throw new Error('Aucun patient valide trouvé dans le fichier.');
+
+      // Merge: skip duplicates by matricule+cle+nom
+      const existingKeys = new Set(patients.map(p => p.matricule + p.cle + p.nom));
+      let added = 0, skipped = 0;
+
+      for (const p of valid) {
+        const key = p.matricule + p.cle + p.nom;
+        if (existingKeys.has(key)) {
+          skipped++;
+        } else {
+          // Ensure unique id
+          p.id = nextId();
+          patients.push(p);
+          existingKeys.add(key);
+          added++;
+        }
+      }
+
+      localStorage.setItem('cnam_patients', JSON.stringify(patients));
+      renderPatients();
+      renderPatientSelect();
+
+      const alertDiv = document.getElementById('import-alert');
+      alertDiv.innerHTML = `<div class="alert alert-success">✅ Import réussi — <strong>${added} patient(s) ajouté(s)</strong>${skipped > 0 ? `, ${skipped} ignoré(s) (déjà existants)` : ''}.</div>`;
+      setTimeout(() => alertDiv.innerHTML = '', 5000);
+    } catch(err) {
+      const alertDiv = document.getElementById('import-alert');
+      alertDiv.innerHTML = `<div class="alert alert-danger">❌ Erreur : ${err.message}</div>`;
+    }
+    // Reset input so same file can be re-imported if needed
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exporterJSON() {
+  if (!patients.length) { alert('Aucun patient à exporter.'); return; }
+  const blob = new Blob([JSON.stringify(patients, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'patients_cnam.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ========== ARCHIVAGE ==========
+function archiverBordereau() {
+  if (!consultations.length) { alert('Le bordereau est vide, rien à archiver.'); return; }
+
+  const data = getConsultData();
+  const totalMontant = data.reduce((s, d) => s + d.montant, 0);
+  const totalTM = data.reduce((s, d) => s + d.tm, 0);
+  const totalPEC = data.reduce((s, d) => s + d.pec, 0);
+  const sortedDates = data.map(d => d.date).sort();
+  const dateDebut = sortedDates[0];
+  const dateFin = sortedDates[sortedDates.length - 1];
+
+  const archive = {
+    id: nextId(),
+    archivedAt: new Date().toISOString(),
+    medecin: { ...params },
+    periode: { debut: dateDebut, fin: dateFin },
+    nbConsultations: consultations.length,
+    totalMontant,
+    totalTM,
+    totalPEC,
+    consultations: consultations.map(c => ({ ...c })),
+    patients: patients.filter(p => consultations.some(c => c.pkey === (p.matricule + p.cle))).map(p => ({ ...p }))
+  };
+
+  archives.unshift(archive); // newest first
+  localStorage.setItem('cnam_archives', JSON.stringify(archives));
+
+  if (confirm(`✅ Bordereau archivé avec succès !\n\n${consultations.length} consultation(s) — Période : ${formatDate(dateDebut)} au ${formatDate(dateFin)}\nPEC CNAM : ${totalPEC.toFixed(3)} DT\n\nVider le bordereau courant ?`)) {
+    consultations = [];
+    localStorage.setItem('cnam_consultations', JSON.stringify(consultations));
+    renderConsultations();
+  }
+}
+
+function renderArchives() {
+  const container = document.getElementById('archivesContainer');
+  if (!archives.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🗄</div>Aucun bordereau archivé</div>';
+    return;
+  }
+
+  container.innerHTML = archives.map(a => {
+    const archiveDate = new Date(a.archivedAt);
+    const archiveDateStr = archiveDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `
+    <div class="archive-card">
+      <div class="archive-icon">📦</div>
+      <div class="archive-info">
+        <div class="archive-title">Bordereau — ${formatDate(a.periode.debut)} au ${formatDate(a.periode.fin)}</div>
+        <div class="archive-meta">
+          <span>📅 Archivé le ${archiveDateStr}</span>
+          <span>👤 ${a.nbConsultations} consultation(s)</span>
+          <span>💰 Total : <strong>${a.totalMontant.toFixed(3)} DT</strong></span>
+          <span>🏥 PEC CNAM : <strong style="color:var(--success)">${a.totalPEC.toFixed(3)} DT</strong></span>
+        </div>
+      </div>
+      <span class="archive-badge">Dr. ${a.medecin.nom || '—'}</span>
+      <div class="archive-actions">
+        <button class="btn btn-outline btn-sm" onclick="voirArchive(${a.id})" title="Voir le détail">🔍 Détail</button>
+        <button class="btn btn-success btn-sm" onclick="genererTxtArchive(${a.id})" title="Bordereau électronique" style="background:#059669">💾 .txt</button>
+        <button class="btn btn-warning btn-sm" onclick="imprimerArchivePDF(${a.id})" title="Imprimer PDF">🖨 PDF</button>
+        <button class="btn btn-danger btn-sm" onclick="supprimerArchive(${a.id})" title="Supprimer">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function voirArchive(id) {
+  const a = archives.find(x => x.id === id);
+  if (!a) return;
+  currentArchiveDetail = a;
+
+  const archiveDateStr = new Date(a.archivedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const rows = a.consultations.map((c, i) => {
+    const p = a.patients.find(x => (x.matricule + x.cle) === c.pkey) || a.patients.find(x => String(x.id) === String(c.patientId));
+    const montant = parseFloat(a.medecin.montant) || 0;
+    const tauxTM = parseFloat(a.medecin.tauxTM) || 30;
+    const tm = +(montant * tauxTM / 100).toFixed(3);
+    const pec = +(montant - tm).toFixed(3);
+    if (!p) return '';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${formatDate(c.date)}</td>
+      <td style="font-family:monospace">${p.matricule}${p.cle}</td>
+      <td>${p.prenom}</td>
+      <td><strong>${p.nom}</strong></td>
+      <td><span class="tag tag-${p.statut.toLowerCase()}">${p.statut}</span></td>
+      <td>${a.medecin.acte || 'CS'}</td>
+      <td>${montant.toFixed(3)}</td>
+      <td>${tm.toFixed(3)}</td>
+      <td style="color:var(--success);font-weight:700">${pec.toFixed(3)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('archiveModalTitle').textContent = `📦 Bordereau archivé — ${formatDate(a.periode.debut)} au ${formatDate(a.periode.fin)}`;
+  document.getElementById('archiveModalContent').innerHTML = `
+    <div class="alert alert-info" style="margin-bottom:14px">
+      <span>🗄</span>
+      <div>Archivé le <strong>${archiveDateStr}</strong> · Dr. <strong>${a.medecin.nom || '—'}</strong> · Code CNAM : <code>${a.medecin.code || '—'}</code></div>
+    </div>
+    <div class="bordereau-stats" style="margin-bottom:16px">
+      <div class="stat-box">
+        <div class="val">${a.nbConsultations}</div>
+        <div class="lbl">Consultations</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${a.totalMontant.toFixed(3)}</div>
+        <div class="lbl">Total honoraires (DT)</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" style="color:var(--success)">${a.totalPEC.toFixed(3)}</div>
+        <div class="lbl">PEC CNAM (DT)</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th><th>Date</th><th>ID CNAM</th><th>Prénom</th><th>Nom</th>
+            <th>Statut</th><th>Acte</th><th>Montant</th><th>TM</th><th>PEC CNAM</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('modalArchive').classList.add('open');
+}
+
+function regenTxtArchive() {
+  if (!currentArchiveDetail) return;
+  genererTxtArchive(currentArchiveDetail.id);
+}
+
+function genererTxtArchive(id) {
+  const a = archives.find(x => x.id === id);
+  if (!a) return;
+
+  if (!a.medecin.code) { alert('Code CNAM manquant dans cette archive.'); return; }
+
+  const codeMedecin = a.medecin.code.padStart(12, '0');
+  const montant     = parseFloat(a.medecin.montant) || 45;
+  const tauxTM      = (parseFloat(a.medecin.tauxTM) || 30) / 100;
+  const tm          = montant * tauxTM;
+  const pec         = montant - tm;
+
+  const today = new Date();
+  const dateToday = today.getFullYear().toString()
+    + String(today.getMonth() + 1).padStart(2, '0')
+    + String(today.getDate()).padStart(2, '0');
+
+  const sorted = [...a.consultations].sort((x, y) => x.date.localeCompare(y.date));
+  const dates   = sorted.map(c => c.date.replace(/-/g, '')).sort();
+  const dateDebut = dates[0];
+  const dateFin   = dates[dates.length - 1];
+
+  const fmtAmt = (v) => Math.round(v * 10000).toString().padStart(11, '0');
+  const buildAmounts = (hon, tTM, tPEC) => {
+    const tmV  = hon * tTM;
+    const pecV = hon * tPEC;
+    const f1 = fmtAmt(hon);
+    const f2 = fmtAmt(hon);
+    const f3 = fmtAmt(tmV);
+    const f4 = fmtAmt(pecV);
+    return f1 + f2.slice(1) + f3.slice(1) + f4.slice(1) + '000';
+  };
+
+  const nbConsult  = sorted.length;
+  const totalTM    = nbConsult * tm;
+  const totalPEC   = nbConsult * pec;
+  const tmTotal11  = Math.round(totalTM  * 1000).toString().padStart(11, '0');
+  const pecTotal10 = Math.round(totalPEC * 1000).toString().padStart(10, '0');
+
+  const ligne1 = '1'
+    + codeMedecin
+    + dateToday
+    + dateDebut
+    + dateFin
+    + dateToday
+    + codeMedecin
+    + nbConsult.toString().padStart(5, '0')
+    + '00009'
+    + '0000'
+    + tmTotal11
+    + pecTotal10;
+
+  const amountsStr = buildAmounts(montant, tauxTM, 1 - tauxTM);
+
+  const lignesPatients = sorted.map((c, i) => {
+    const p = a.patients.find(x => (x.matricule + x.cle) === c.pkey) || a.patients.find(x => String(x.id) === String(c.patientId));
+    if (!p) return '';
+    const seq         = (i + 1).toString().padStart(5, '0');
+    const statutDigit = p.statut === 'CNRPS' ? '2' : '1';
+    const identifiant = p.matricule.padStart(8, '0') + p.cle.padStart(2, '0');
+    const nomPrenom   = (p.nom + ' ' + p.prenom).padEnd(60, ' ').slice(0, 60);
+    const dnaissStr   = p.dnaiss.replace(/-/g, '');
+    const dateConsult = c.date.replace(/-/g, '');
+    return '2'
+      + seq
+      + statutDigit
+      + identifiant
+      + '000'
+      + nomPrenom
+      + dnaissStr
+      + codeMedecin
+      + dateConsult
+      + amountsStr;
+  }).filter(Boolean);
+
+  const content = [ligne1, ...lignesPatients].join('\r\n') + '\r\n';
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const el   = document.createElement('a');
+  el.href     = url;
+  el.download = `Medecin_${dateDebut}_${dateFin}.txt`;
+  el.click();
+  URL.revokeObjectURL(url);
+}
+
+function reimprimerArchive() {
+  if (!currentArchiveDetail) return;
+  imprimerArchivePDF(currentArchiveDetail.id);
+}
+
+async function imprimerArchivePDF(id)
+ {
+  const a = archives.find(x => x.id === id);
+  if (!a) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  const data = a.consultations.map((c, i) => {
+    const p = a.patients.find(x => (x.matricule + x.cle) === c.pkey) || a.patients.find(x => String(x.id) === String(c.patientId));
+    const montant = parseFloat(a.medecin.montant) || 0;
+    const tauxTM = parseFloat(a.medecin.tauxTM) || 30;
+    const tm = +(montant * tauxTM / 100).toFixed(3);
+    const pec = +(montant - tm).toFixed(3);
+    return { num: i+1, date: c.date, patient: p, acte: a.medecin.acte || 'CS', montant, tm, pec };
+  });
+
+  const totalMontant = data.reduce((s, d) => s + d.montant, 0);
+  const totalTM = data.reduce((s, d) => s + d.tm, 0);
+  const totalPEC = data.reduce((s, d) => s + d.pec, 0);
+
+  const W = 297, H = 210, marginL = 10, marginR = 10, contentW = W - marginL - marginR;
+
+  doc.setFillColor(26, 58, 92);
+  doc.rect(0, 0, W, 22, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11); doc.setFont('helvetica', 'bold');
+  doc.text('NOTE D\'HONORAIRE DES CONSULTATIONS ET DES ACTES AMBULATOIRES', W/2, 9, { align: 'center' });
+  doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+  doc.text('EFFECTUÉES DANS LE CADRE DU TIERS PAYANT [APCI ET PSC]', W/2, 15, { align: 'center' });
+
+  doc.setTextColor(26, 58, 92);
+  doc.setFontSize(8.5); doc.setFont('helvetica', 'bold');
+  doc.text('Médecin conventionné Dr.', marginL, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.text(a.medecin.nom || '—', marginL + 42, 30);
+  doc.setFont('helvetica', 'bold'); doc.text('Code CNAM :', marginL, 36);
+  doc.setFont('helvetica', 'normal'); doc.text(a.medecin.code || '—', marginL + 24, 36);
+  doc.setFont('helvetica', 'bold'); doc.text('Période du :', W - 90, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.text(formatDate(a.periode.debut) + '  au  ' + formatDate(a.periode.fin), W - 90 + 24, 30);
+
+  // Archive stamp
+  doc.setFontSize(7); doc.setFont('helvetica', 'italic');
+  doc.setTextColor(109, 40, 217);
+  doc.text('Archivé le ' + new Date(a.archivedAt).toLocaleDateString('fr-FR'), W - 90, 36);
+
+  doc.setDrawColor(26, 58, 92); doc.setLineWidth(0.5);
+  doc.line(marginL, 40, W - marginR, 40);
+
+  const cols = [
+    { label: 'N°', w: 8 }, { label: 'Date des soins', w: 22 }, { label: 'Identifiant assuré', w: 28 },
+    { label: 'Prénom', w: 30 }, { label: 'Nom', w: 35 }, { label: 'Qualité', w: 18 },
+    { label: 'APCI', w: 12 }, { label: 'Code Acte', w: 16 }, { label: 'Montant', w: 22 },
+    { label: 'Ticket Mod.', w: 22 }, { label: 'PEC CNAM', w: 22 }
+  ];
+  let cx = marginL;
+  cols.forEach(col => { col.x = cx; cx += col.w; });
+
+  const rowH = 7; let y = 43;
+  doc.setFillColor(26, 58, 92);
+  doc.rect(marginL, y, contentW, rowH, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(7); doc.setFont('helvetica', 'bold');
+  cols.forEach(col => doc.text(col.label, col.x + 1, y + 4.5));
+  y += rowH;
+
+  data.forEach((d, i) => {
+    const isEven = i % 2 === 0;
+    doc.setFillColor(isEven ? 240 : 255, isEven ? 247 : 255, isEven ? 253 : 255);
+    doc.rect(marginL, y, contentW, rowH, 'F');
+    doc.setTextColor(26, 58, 92); doc.setFontSize(7.5); doc.setFont('helvetica', 'normal');
+    const row = [
+      d.num.toString(), formatDate(d.date),
+      d.patient ? d.patient.matricule + d.patient.cle : '—',
+      d.patient ? d.patient.prenom : '—', d.patient ? d.patient.nom : '—',
+      d.patient ? (d.patient.qualite || '') : '', '', d.acte,
+      d.montant.toFixed(3), d.tm.toFixed(3), d.pec.toFixed(3)
+    ];
+    cols.forEach((col, ci) => doc.text(row[ci], col.x + 1, y + 4.5));
+    y += rowH;
+  });
+
+  doc.setFillColor(26, 58, 92);
+  doc.rect(marginL, y, contentW, rowH, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+  doc.text('TOTAL', marginL + 1, y + 4.5);
+  doc.text(totalMontant.toFixed(3), cols[8].x + 1, y + 4.5);
+  doc.text(totalTM.toFixed(3), cols[9].x + 1, y + 4.5);
+  doc.text(totalPEC.toFixed(3), cols[10].x + 1, y + 4.5);
+  y += rowH + 6;
+
+  doc.setTextColor(26, 58, 92); doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+  doc.text(`Arrêtée le présent décompte à la somme de : ${numberToFrench(totalPEC)} dinars`, marginL, y);
+
+const fileName = `Bordereau_CNAM_Archive_${a.periode.debut}_${a.periode.fin}.pdf`;
+
+try {
+  const filePath = await window.__TAURI__.dialog.save({
+    defaultPath: fileName,
+    filters: [{ name: 'PDF', extensions: ['pdf'] }]
+  });
+  if (filePath) {
+    const pdfArrayBuffer = doc.output('arraybuffer');
+    await window.__TAURI__.fs.writeBinaryFile(filePath, pdfArrayBuffer);
+  }
+} catch (e) {
+  doc.save(fileName);
+}
+
+function supprimerArchive(id) {
+  if (!confirm('Supprimer définitivement ce bordereau archivé ?')) return;
+  archives = archives.filter(a => a.id !== id);
+  localStorage.setItem('cnam_archives', JSON.stringify(archives));
+  renderArchives();
+}
+
+// ========== BOOT ==========
+init();
+</script>
+</body>
+</html>
